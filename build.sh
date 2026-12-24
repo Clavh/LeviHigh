@@ -9,6 +9,11 @@ sed -i '/#include "ModuleRegistry.hpp"/a #include "hud/utilidades.hpp"' "$R"
 sed -i '/registry.emplace<TablistModule>();/a registry.emplace<UtilidadesModule>();' "$R"
 grep -q 'emplace<UtilidadesModule>' "$R"
 
+# Nombre propio para no chocar con el BedrockTools ya instalado.
+P=base/scripts/package_mcmod.py
+sed -i 's/"name": name,/"name": "LeviHigh",/' "$P"
+grep -q '"name": "LeviHigh"' "$P"
+
 cd base
 xmake f -y -p android -a arm64-v8a -m release --ndk="$NDK"
 xmake -y -v
