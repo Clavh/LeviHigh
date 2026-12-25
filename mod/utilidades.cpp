@@ -37,7 +37,7 @@ static std::string coords(const bedrocktools::sdk::Vec3& p) {
     return b;
 }
 
-UtilidadesModule::UtilidadesModule() : Module("Utilidades", "Top 3 cercanos, contador y ultima muerte") {
+UtilidadesModule::UtilidadesModule() : Module("Utilidades", "Top 3 cercanos y mi ultima muerte") {
     s_mod = this;
     masterEnabled = true;
     enabled = true;
@@ -80,6 +80,10 @@ void UtilidadesModule::tick(void* localPlayer) {
     }
     m_last = pos;
 
+    // Rendimiento: actualizar la lista cada N ticks.
+    if (++m_contador < m_cadaTicks) return;
+    m_contador = 0;
+
     struct Cercano { std::string nombre; bedrocktools::sdk::Vec3 pos; float dist; };
     std::vector<Cercano> otros;
     if (level && s_lista && s_esJugador) {
@@ -87,21 +91,23 @@ void UtilidadesModule::tick(void* localPlayer) {
             if (!actor || actor == localPlayer || !s_esJugador(actor)) continue;
             auto* p = static_cast<bedrocktools::sdk::Player*>(actor);
             const auto suPos = p->position();
-            otros.push_back({limpiar(p->name()), suPos, distancia(pos, suPos)});
+            const float d = distancia(pos, suPos);
+            if (d > static_cast<float>(m_distanciaMaxima)) continue;
+            otros.push_back({limpiar(p->name()), suPos, d});
         }
     }
     std::sort(otros.begin(), otros.end(), [](const Cercano& a, const Cercano& b) { return a.dist < b.dist; });
 
     std::vector<std::string> lines;
-    lines.push_back("Jugadores cargados: " + std::to_string(otros.size() + 1));
+    lines.push_back("Top 3 cercanos");
     for (std::size_t i = 0; i < otros.size() && i < 3; ++i) {
         char d[32];
         std::snprintf(d, sizeof(d), " (%.1f m)", otros[i].dist);
         lines.push_back(std::to_string(i + 1) + ". " + otros[i].nombre + d);
         lines.push_back("   " + coords(otros[i].pos));
     }
-    if (otros.empty()) lines.push_back("Nadie cerca");
-    lines.push_back(m_hasDeath ? "Muerte: " + coords(m_death) : std::string("Muerte: sin registro"));
+    if (otros.empty()) lines.push_back("Nadie en rango");
+    lines.push_back(m_hasDeath ? "Mi muerte: " + coords(m_death) : std::string("Mi muerte: sin registro"));
 
     std::lock_guard<std::mutex> lock(m_mutex);
     m_lines.swap(lines);
@@ -138,6 +144,8 @@ void UtilidadesModule::loadConfig(const nlohmann::json& j) {
     if (j.contains("hudPosX")) hudPosX = j["hudPosX"].get<float>();
     if (j.contains("hudPosY")) hudPosY = j["hudPosY"].get<float>();
     if (j.contains("m_size")) m_size = j["m_size"].get<float>();
+    if (j.contains("distanciaMaxima")) m_distanciaMaxima = std::max(16, j["distanciaMaxima"].get<int>());
+    if (j.contains("actualizarCadaTicks")) m_cadaTicks = std::max(1, j["actualizarCadaTicks"].get<int>());
 }
 
 void UtilidadesModule::saveConfig(nlohmann::json& j) {
@@ -146,4 +154,6 @@ void UtilidadesModule::saveConfig(nlohmann::json& j) {
     j["hudPosY"] = hudPosY;
     j["isHudModule"] = isHudModule;
     j["m_size"] = m_size;
+    j["distanciaMaxima"] = m_distanciaMaxima;
+    j["actualizarCadaTicks"] = m_cadaTicks;
 }

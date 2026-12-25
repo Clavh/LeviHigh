@@ -9,6 +9,11 @@ sed -i '/#include "ModuleRegistry.hpp"/a #include "hud/utilidades.hpp"' "$R"
 sed -i '/registry.emplace<TablistModule>();/a registry.emplace<UtilidadesModule>();' "$R"
 grep -q 'emplace<UtilidadesModule>' "$R"
 
+# Limites de los sliders de Utilidades.
+M=base/src/launcher/ModuleMenu.cpp
+sed -i 's/int maxVal = 200;/int maxVal = kLower == "distanciamaxima" ? 30000 : (kLower == "actualizarcadaticks" ? 40 : 200);/' "$M"
+grep -q 'distanciamaxima' "$M"
+
 # Nombre propio para no chocar con el BedrockTools ya instalado.
 P=base/scripts/package_mcmod.py
 sed -i 's/"name": name,/"name": "LeviHigh",/' "$P"

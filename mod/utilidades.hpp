@@ -23,6 +23,9 @@ private:
     const void* m_level = nullptr;
     bool m_hasDeath = false;
     int m_hurtTicks = 0;
+    int m_contador = 0;
+    int m_distanciaMaxima = 30000;
+    int m_cadaTicks = 1;
     float hudPosX = 20.0f;
     float hudPosY = 120.0f;
     bool isHudModule = true;
